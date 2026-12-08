@@ -653,6 +653,13 @@ async def test_review_requests_return_each_documented_refusal(
         refused({"reason": "ENVIRONMENT_REVIEWS_OFF"}),
         refused("NO_LINKED_ENVIRONMENT"),
         dict(refused({"reason": "NO_LINKED_ENVIRONMENT"}), repository_name=7),
+        dict(refused({"reason": "NO_LINKED_ENVIRONMENT"}), status="400", code="bad_request"),
+        dict(refused({"reason": "NO_LINKED_ENVIRONMENT"}), status=None),
+        dict(refused({"reason": "NO_LINKED_ENVIRONMENT"}), status=True),
+        dict(refused({"reason": "NO_LINKED_ENVIRONMENT"}), status=False),
+        dict(refused({"reason": "NO_LINKED_ENVIRONMENT"}), status=403),
+        dict(refused({"reason": "NO_LINKED_ENVIRONMENT"}), status=400.0),
+        {k: v for k, v in refused({"reason": "NO_LINKED_ENVIRONMENT"}).items() if k != "status"},
         {k: v for k, v in refused({"reason": "NO_LINKED_ENVIRONMENT"}).items() if k != "detail"},
         refused({"reason": "INVALID_DELIVERY_CONFIGURATION", "detail": 7, "environment": 7}),
         refused({"reason": "INVALID_DELIVERY_CONFIGURATION", "detail": "d", "environment": 7}),
@@ -674,6 +681,13 @@ async def test_review_requests_return_each_documented_refusal(
         "missing-environment",
         "untyped-refusal",
         "repository-name",
+        "status-string",
+        "status-null",
+        "status-true",
+        "status-false",
+        "status-conflict",
+        "status-float",
+        "status-missing",
         "detail",
         "numeric-delivery-fields",
         "numeric-delivery-environment",
@@ -693,6 +707,9 @@ async def test_malformed_refusal_keeps_fixed_sdk_problem_type(
             error = raised.value
             assert (error.status, error.type) == (400, "urn:proofline:sdk:invalid-response")
             assert error.title == "invalid request"
+            assert error.code == body.get("code")
+            if "detail" in body:
+                assert error.detail == "Nothing was created for [redacted]."
             assert (error.refusal, error.repository_name) == (None, None)
             assert TOKEN not in error.detail
 
